@@ -24,6 +24,7 @@ public class DateTime.Indicator : Wingpanel.Indicator {
     private Gtk.Grid main_grid;
     private Widgets.CalendarView calendar;
     private Gtk.ListBox component_listbox;
+    private Gtk.Label placeholder_label;
     private uint update_components_idle_source = 0;
 
     public Indicator () {
@@ -63,16 +64,17 @@ public class DateTime.Indicator : Wingpanel.Indicator {
                 margin_bottom = 6
             };
 
-            var placeholder_label = new Gtk.Label (_("No events this day")) {
+            placeholder_label = new Gtk.Label (null) {
                 wrap = true,
                 wrap_mode = Pango.WrapMode.WORD,
                 margin_start = 12,
                 margin_end = 12,
-                max_width_chars = 20,
+                max_width_chars = 24,
                 justify = Gtk.Justification.CENTER
             };
             placeholder_label.add_css_class (Granite.CssClass.DIM);
             placeholder_label.add_css_class (Granite.STYLE_CLASS_H3_LABEL);
+            update_placeholder_label ();
 
             component_listbox = new Gtk.ListBox () {
                 selection_mode = Gtk.SelectionMode.NONE
@@ -110,6 +112,7 @@ public class DateTime.Indicator : Wingpanel.Indicator {
             });
 
             calendar.selection_changed.connect ((date) => {
+                update_placeholder_label ();
                 idle_update_components ();
             });
 
@@ -207,10 +210,19 @@ public class DateTime.Indicator : Wingpanel.Indicator {
         update_components_idle_source = GLib.Idle.add (update_components);
     }
 
+    private void update_placeholder_label () {
+        if (calendar.selected_date == null) {
+            placeholder_label.label = _("Select a day to see its events.");
+        } else {
+            placeholder_label.label = _("No events scheduled.\nDouble-click the selected day to add one.");
+        }
+    }
+
     private bool update_components () {
         component_listbox.remove_all ();
 
         if (calendar.selected_date == null) {
+            update_placeholder_label ();
             update_components_idle_source = 0;
             return GLib.Source.REMOVE;
         }
